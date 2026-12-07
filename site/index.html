@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Béja road resilience</title>
+<meta name="description" content="Close any road in the Béja governorate and see which towns lose their way to Béja. A spatial graph mining project by Mohamed Ali Aoun.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2315231C'/%3E%3Cpath d='M6 24 L13 13 L19 19 L26 8' stroke='%23E2B53A' stroke-width='3.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='19' cy='19' r='3' fill='%23C1121F'/%3E%3C/svg%3E">
+<link rel="preload" href="vendor/fonts/overpass-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <a class="mark" href="#" aria-label="Béja road resilience, home">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 24 L13 13 L19 19 L26 8" /><circle cx="19" cy="19" r="3"/></svg>
+    <span>Béja road resilience</span>
+  </a>
+  <nav class="views" aria-label="Views">
+    <a href="#simulator" data-view="simulator" aria-current="page">Simulator</a>
+    <a href="#findings" data-view="findings">Findings</a>
+    <a href="map/index.html">qgis2web map</a>
+  </nav>
+  <a class="byline" href="https://github.com/daliaoun/Graph_Mining_Project-2026-2027">Mohamed Ali Aoun</a>
+</header>
+
+<main class="stage">
+  <div id="map" role="application" aria-label="Map of the Béja road network. Click a road to close it, click a town to see its route to Béja."></div>
+
+  <div class="legend" aria-label="Map key">
+    <span><i class="k-nat"></i>National road</span>
+    <span><i class="k-reg"></i>Regional road</span>
+    <span><i class="k-trk"></i>Track</span>
+    <span><i class="k-crit"></i>Single point of failure</span>
+    <span><i class="k-closed"></i>Closed by you</span>
+    <span><i class="k-town"></i>Town</span>
+    <span><i class="k-hub"></i>Béja city</span>
+  </div>
+
+  <aside class="panel" id="panel" aria-live="polite">
+    <div class="panel-grip" aria-hidden="true"></div>
+    <h1 class="headline">Close a road.<br>See who loses Béja.</h1>
+    <p class="lede">87 towns, 17,756 road sections. Click any road on the map to close it; click it again to reopen. Every change reroutes all towns to Béja city in your browser.</p>
+
+    <section class="status" aria-label="Network status">
+      <p class="status-line" id="status-line">Network intact. Every connected town can reach Béja.</p>
+      <dl class="metrics">
+        <div><dt>Towns cut off from Béja</dt><dd id="m-cut">0</dd></div>
+        <div><dt>Town pairs still linked</dt><dd id="m-pairs">100%</dd></div>
+        <div><dt>Extra km, summed over towns</dt><dd id="m-extra">0</dd></div>
+        <div><dt>Roads closed</dt><dd id="m-closed">0</dd></div>
+      </dl>
+    </section>
+
+    <section class="scenarios" aria-labelledby="sc-h">
+      <h2 id="sc-h">Try a scenario</h2>
+      <div class="sc-grid">
+        <button type="button" data-scenario="critical">Close the riskiest section<small>One 171 m road near Nefza</small></button>
+        <button type="button" data-scenario="junction">Fail the worst junction<small>A single crossroads, all roads through it</small></button>
+        <button type="button" data-scenario="targeted">Remove the busiest 2%<small>Highest betweenness first</small></button>
+        <button type="button" data-scenario="random">Close 2% at random<small>Same count, no targeting</small></button>
+      </div>
+      <button type="button" class="reset" id="reset" disabled>Reopen every road</button>
+    </section>
+
+    <section class="town" id="town" hidden aria-labelledby="town-h">
+      <h2 id="town-h">Town</h2>
+      <div id="town-body"></div>
+    </section>
+
+    <section class="affected" aria-labelledby="af-h">
+      <h2 id="af-h">Towns affected</h2>
+      <p class="empty" id="af-empty">None yet. Close a road or pick a scenario.</p>
+      <ol class="af-list" id="af-list"></ol>
+    </section>
+
+    <p class="fineprint">Distances follow the mapped road layer; the short link from each town centre to its nearest road is a straight-line approximation. Road widths, speeds and overpasses are not in the data.</p>
+  </aside>
+
+  <article class="findings" id="findings" hidden tabindex="-1" aria-labelledby="f-h">
+    <div class="f-inner" id="f-inner">
+      <h1 id="f-h" class="f-title">What the Béja road graph says</h1>
+      <p class="f-lede">Eight analyses from the course brief and one of my own, computed on the governorate's road layer. All numbers below come from the executed notebook.</p>
+      <div id="f-body"><p class="loading">Loading results.</p></div>
+    </div>
+  </article>
+</main>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
