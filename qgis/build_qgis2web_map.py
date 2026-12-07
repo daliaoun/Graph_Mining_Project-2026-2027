@@ -26,7 +26,7 @@ from processing.core.Processing import Processing; Processing.initialize()
 
 project = QgsProject.instance()
 project.setCrs(QgsCoordinateReferenceSystem('EPSG:3857'))
-project.setTitle('Béja | Road network resilience (S1–S9)')
+project.setTitle('Béja | Road network resilience (S1 to S10)')
 md = project.metadata()
 md.setAbstract('Mohamed Ali Aoun. Applied spatial graph mining on the Béja road layer (17,739 lines, 87 urban zones, 9 delegations). '
                'Blue: most central sections. Red: road sections whose loss separates towns (all are unclassified tracks). Dashed violet: UNVERIFIED shortcut hypotheses, not real roads.')
