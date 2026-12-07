@@ -1,0 +1,1081 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+        <link rel="stylesheet" href="css/qgis2web.css">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css">
+        <link rel="stylesheet" href="css/leaflet.photon.css">
+        <link rel="stylesheet" href="css/leaflet-measure.css">
+        <link rel="stylesheet" href="./custom_code/custom.css">
+        <style>
+        html, body, #map {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+        }
+        </style>
+        <title>Béja | Road network resilience (S1–S9)</title>
+    </head>
+    <body>
+        <div id="map">
+        </div>
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        <script src="js/L.Control.Layers.Tree.min.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet.pattern.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="js/leaflet.photon.js"></script>
+        <script src="js/leaflet-measure.js"></script>
+        <script src="data/DelegationsmediankmbyroadtoBja_1.js"></script>
+        <script src="data/RoadsofficialclassrecoveredfromRTE_BE32DBF_2.js"></script>
+        <script src="data/Urbangraphroadtrip6km_3.js"></script>
+        <script src="data/Roadspinetop400sectionsbybetweenness_4.js"></script>
+        <script src="data/Criticalsectionslossseparatestowns_5.js"></script>
+        <script src="data/UNVERIFIEDshortcuthypothesesdashed_6.js"></script>
+        <script src="data/Urbanzonesaccessgap_7.js"></script>
+        <script src="data/Keyjunctions_8.js"></script>
+        <script>
+        var highlightLayer;
+        function highlightFeature(e) {
+            highlightLayer = e.target;
+
+            if (e.target.feature.geometry.type === 'LineString' || e.target.feature.geometry.type === 'MultiLineString') {
+              highlightLayer.setStyle({
+                color: 'rgba(255, 255, 0, 1.00)',
+              });
+            } else {
+              highlightLayer.setStyle({
+                fillColor: 'rgba(255, 255, 0, 1.00)',
+                fillOpacity: 1
+              });
+            }
+        }
+        var map = L.map('map', {
+            zoomControl:false, maxZoom:18, minZoom:8
+        })
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://github.com/qgis2web/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
+        var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+        // remove popup's row if "visible-with-data"
+        function removeEmptyRowsFromPopupContent(content, feature) {
+         var tempDiv = document.createElement('div');
+         tempDiv.innerHTML = content;
+         var rows = tempDiv.querySelectorAll('tr');
+         for (var i = 0; i < rows.length; i++) {
+             var td = rows[i].querySelector('td.visible-with-data');
+             var key = td ? td.id : '';
+             if (td && td.classList.contains('visible-with-data') && feature.properties[key] == null) {
+                 rows[i].parentNode.removeChild(rows[i]);
+             }
+         }
+         return tempDiv.innerHTML;
+        }
+        // modify popup if contains media
+        function addClassToPopupIfMedia(content, popup) {
+            var tempDiv = document.createElement('div');
+            tempDiv.innerHTML = content;
+            var imgTd = tempDiv.querySelector('td img');
+            if (imgTd) {
+                var src = imgTd.getAttribute('src');
+                if (/\.(jpg|jpeg|png|gif|bmp|webp|avif)$/i.test(src)) {
+                    popup._contentNode.classList.add('media');
+                    var img = popup._contentNode.querySelector('td img');
+                    if (img) {
+                        // If already loaded (cache), update immediately
+                        if (img.complete && img.naturalHeight > 0) {
+                            popup.update();
+                        } else {
+                            img.addEventListener('load', function() {
+                                popup.update();
+                            });
+                            img.addEventListener('error', function() {
+                                popup.update();
+                            });
+                        }
+                    }
+                } else if (/\.(mp3|wav|ogg|aac)$/i.test(src)) {
+                    var audio = document.createElement('audio');
+                    audio.controls = true;
+                    audio.src = src;
+                    imgTd.parentNode.replaceChild(audio, imgTd);
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp4|webm|ogg|mov)$/i.test(src)) {
+                    var video = document.createElement('video');
+                    video.controls = true;
+                    video.src = src;
+                    video.style.width = "400px";
+                    video.style.height = "300px";
+                    video.style.maxHeight = "60vh";
+                    video.style.maxWidth = "60vw";
+                    imgTd.parentNode.replaceChild(video, imgTd);
+                    popup._contentNode.classList.add('media');
+                    // Aggiorna il popup quando il video carica i metadati
+                    video.addEventListener('loadedmetadata', function() {
+                        popup.update();
+                    });
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else {
+                    popup._contentNode.classList.remove('media');
+                }
+            } else {
+                popup._contentNode.classList.remove('media');
+            }
+        }
+        var title = new L.Control({'position':'topleft'});
+        title.onAdd = function (map) {
+            this._div = L.DomUtil.create('div', 'info');
+            this.update();
+            return this._div;
+        };
+        title.update = function () {
+            this._div.innerHTML = '<h2>Béja | Road network resilience (S1–S9)</h2>';
+        };
+        title.addTo(map);
+        var abstract = new L.Control({'position':'bottomleft'});
+        abstract.onAdd = function (map) {
+            this._div = L.DomUtil.create('div',
+            'leaflet-control abstract');
+            this._div.id = 'abstract'
+                this._div.setAttribute("onmouseenter", "abstract.show()");
+                this._div.setAttribute("onmouseleave", "abstract.hide()");
+                this.hide();
+                return this._div;
+            };
+            abstract.hide = function () {
+                this._div.classList.remove("abstractUncollapsed");
+                this._div.classList.add("abstract");
+                this._div.innerHTML = 'i'
+            }
+            abstract.show = function () {
+                this._div.classList.remove("abstract");
+                this._div.classList.add("abstractUncollapsed");
+                this._div.innerHTML = 'Mohamed Ali Aoun. Applied spatial graph mining on the Béja road layer (17,739 lines, 87 urban zones, 9 delegations). Blue: most central sections. Red: road sections whose loss separates towns (all are unclassified tracks). Dashed violet: UNVERIFIED shortcut hypotheses, not real roads.';
+        };
+        abstract.addTo(map);
+        var zoomControl = L.control.zoom({
+            position: 'topleft'
+        }).addTo(map);
+        var measureControl = new L.Control.Measure({
+            position: 'topleft',
+            primaryLengthUnit: 'meters',
+            secondaryLengthUnit: 'kilometers',
+            primaryAreaUnit: 'sqmeters',
+            secondaryAreaUnit: 'hectares'
+        });
+        measureControl.addTo(map);
+        document.getElementsByClassName('leaflet-control-measure-toggle')[0].innerHTML = '';
+        document.getElementsByClassName('leaflet-control-measure-toggle')[0].className += ' fas fa-ruler';
+        var bounds_group = new L.featureGroup([]);
+        function setBounds() {
+            if (bounds_group.getLayers().length) {
+                map.fitBounds(bounds_group.getBounds());
+            }
+        }
+        map.createPane('pane_CARTOlight_0');
+        map.getPane('pane_CARTOlight_0').style.zIndex = 400;
+        var layer_CARTOlight_0 = L.tileLayer('https://a.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}.png', {
+            pane: 'pane_CARTOlight_0',
+            opacity: 1.0,
+            attribution: '',
+            minZoom: 8,
+            maxZoom: 18,
+            minNativeZoom: 0,
+            maxNativeZoom: 19
+        });
+        layer_CARTOlight_0;
+        map.addLayer(layer_CARTOlight_0);
+        function pop_DelegationsmediankmbyroadtoBja_1(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Delegation</th>\
+                        <td>' + (feature.properties['delegation'] !== null ? autolinker.link(String(feature.properties['delegation']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Urban zones</th>\
+                        <td>' + (feature.properties['urban_zones'] !== null ? autolinker.link(String(feature.properties['urban_zones']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Median distance TO road (m)</th>\
+                        <td>' + (feature.properties['median_dist_TO_road_m'] !== null ? autolinker.link(String(feature.properties['median_dist_TO_road_m']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Median distance BY road to Béja (km)</th>\
+                        <td>' + (feature.properties['median_dist_BY_road_to_Beja_km'] !== null ? autolinker.link(String(feature.properties['median_dist_BY_road_to_Beja_km']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Median circuity</th>\
+                        <td>' + (feature.properties['median_circuity'] !== null ? autolinker.link(String(feature.properties['median_circuity']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Zones behind a critical section</th>\
+                        <td>' + (feature.properties['zones_behind_a_critical_bridge'] !== null ? autolinker.link(String(feature.properties['zones_behind_a_critical_bridge']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Vulnerability share</th>\
+                        <td>' + (feature.properties['vulnerability_share'] !== null ? autolinker.link(String(feature.properties['vulnerability_share']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_DelegationsmediankmbyroadtoBja_1_0(feature) {
+            if (feature.properties['median_dist_BY_road_to_Beja_km'] >= 0.000000 && feature.properties['median_dist_BY_road_to_Beja_km'] <= 12.000000 ) {
+                return {
+                pane: 'pane_DelegationsmediankmbyroadtoBja_1',
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,247,236,0.5490196078431373)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['median_dist_BY_road_to_Beja_km'] >= 12.000000 && feature.properties['median_dist_BY_road_to_Beja_km'] <= 20.000000 ) {
+                return {
+                pane: 'pane_DelegationsmediankmbyroadtoBja_1',
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(253,212,158,0.5490196078431373)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['median_dist_BY_road_to_Beja_km'] >= 20.000000 && feature.properties['median_dist_BY_road_to_Beja_km'] <= 40.000000 ) {
+                return {
+                pane: 'pane_DelegationsmediankmbyroadtoBja_1',
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(252,141,89,0.5490196078431373)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['median_dist_BY_road_to_Beja_km'] >= 40.000000 && feature.properties['median_dist_BY_road_to_Beja_km'] <= 50.000000 ) {
+                return {
+                pane: 'pane_DelegationsmediankmbyroadtoBja_1',
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(215,48,31,0.5490196078431373)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['median_dist_BY_road_to_Beja_km'] >= 50.000000 && feature.properties['median_dist_BY_road_to_Beja_km'] <= 80.000000 ) {
+                return {
+                pane: 'pane_DelegationsmediankmbyroadtoBja_1',
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(127,0,0,0.5490196078431373)',
+                interactive: true,
+            }
+            }
+        }
+        map.createPane('pane_DelegationsmediankmbyroadtoBja_1');
+        map.getPane('pane_DelegationsmediankmbyroadtoBja_1').style.zIndex = 401;
+        map.getPane('pane_DelegationsmediankmbyroadtoBja_1').style['mix-blend-mode'] = 'normal';
+        var layer_DelegationsmediankmbyroadtoBja_1 = new L.geoJson(json_DelegationsmediankmbyroadtoBja_1, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_DelegationsmediankmbyroadtoBja_1',
+            layerName: 'layer_DelegationsmediankmbyroadtoBja_1',
+            pane: 'pane_DelegationsmediankmbyroadtoBja_1',
+            onEachFeature: pop_DelegationsmediankmbyroadtoBja_1,
+            style: style_DelegationsmediankmbyroadtoBja_1_0,
+        });
+        bounds_group.addLayer(layer_DelegationsmediankmbyroadtoBja_1);
+        map.addLayer(layer_DelegationsmediankmbyroadtoBja_1);
+        function pop_RoadsofficialclassrecoveredfromRTE_BE32DBF_2(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+        }
+
+        function style_RoadsofficialclassrecoveredfromRTE_BE32DBF_2_0(feature) {
+            switch(String(feature.properties['road_class'])) {
+                case 'national':
+                    return {
+                pane: 'pane_RoadsofficialclassrecoveredfromRTE_BE32DBF_2',
+                opacity: 1,
+                color: 'rgba(15,23,42,0.85)',
+                dashArray: '',
+                lineCap: 'round',
+                lineJoin: 'bevel',
+                weight: 3.0,
+                fillOpacity: 0,
+                interactive: false,
+            }
+                    break;
+                case 'regional':
+                    return {
+                pane: 'pane_RoadsofficialclassrecoveredfromRTE_BE32DBF_2',
+                opacity: 1,
+                color: 'rgba(72,88,79,0.85)',
+                dashArray: '',
+                lineCap: 'round',
+                lineJoin: 'bevel',
+                weight: 2.0,
+                fillOpacity: 0,
+                interactive: false,
+            }
+                    break;
+                case 'local':
+                    return {
+                pane: 'pane_RoadsofficialclassrecoveredfromRTE_BE32DBF_2',
+                opacity: 1,
+                color: 'rgba(111,125,116,0.85)',
+                dashArray: '',
+                lineCap: 'round',
+                lineJoin: 'bevel',
+                weight: 2.0,
+                fillOpacity: 0,
+                interactive: false,
+            }
+                    break;
+                case 'unclassified track':
+                    return {
+                pane: 'pane_RoadsofficialclassrecoveredfromRTE_BE32DBF_2',
+                opacity: 1,
+                color: 'rgba(151,163,155,0.85)',
+                dashArray: '',
+                lineCap: 'round',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: false,
+            }
+                    break;
+            }
+        }
+        map.createPane('pane_RoadsofficialclassrecoveredfromRTE_BE32DBF_2');
+        map.getPane('pane_RoadsofficialclassrecoveredfromRTE_BE32DBF_2').style.zIndex = 402;
+        map.getPane('pane_RoadsofficialclassrecoveredfromRTE_BE32DBF_2').style['mix-blend-mode'] = 'normal';
+        var layer_RoadsofficialclassrecoveredfromRTE_BE32DBF_2 = new L.geoJson(json_RoadsofficialclassrecoveredfromRTE_BE32DBF_2, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_RoadsofficialclassrecoveredfromRTE_BE32DBF_2',
+            layerName: 'layer_RoadsofficialclassrecoveredfromRTE_BE32DBF_2',
+            pane: 'pane_RoadsofficialclassrecoveredfromRTE_BE32DBF_2',
+            onEachFeature: pop_RoadsofficialclassrecoveredfromRTE_BE32DBF_2,
+            style: style_RoadsofficialclassrecoveredfromRTE_BE32DBF_2_0,
+        });
+        bounds_group.addLayer(layer_RoadsofficialclassrecoveredfromRTE_BE32DBF_2);
+        map.addLayer(layer_RoadsofficialclassrecoveredfromRTE_BE32DBF_2);
+        function pop_Urbangraphroadtrip6km_3(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Zone A</th>\
+                        <td>' + (feature.properties['zone_a'] !== null ? autolinker.link(String(feature.properties['zone_a']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Zone B</th>\
+                        <td>' + (feature.properties['zone_b'] !== null ? autolinker.link(String(feature.properties['zone_b']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Road trip (km)</th>\
+                        <td>' + (feature.properties['road_km'] !== null ? autolinker.link(String(feature.properties['road_km']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Crosses delegation border</th>\
+                        <td>' + (feature.properties['cross_delegation'] !== null ? autolinker.link(String(feature.properties['cross_delegation']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_Urbangraphroadtrip6km_3_0(feature) {
+            switch(String(feature.properties['cross_delegation'])) {
+                case '0':
+                    return {
+                pane: 'pane_Urbangraphroadtrip6km_3',
+                opacity: 1,
+                color: 'rgba(13,148,136,1.0)',
+                dashArray: '',
+                lineCap: 'round',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+                case '1':
+                    return {
+                pane: 'pane_Urbangraphroadtrip6km_3',
+                opacity: 1,
+                color: 'rgba(219,39,119,1.0)',
+                dashArray: '',
+                lineCap: 'round',
+                lineJoin: 'bevel',
+                weight: 2.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+            }
+        }
+        map.createPane('pane_Urbangraphroadtrip6km_3');
+        map.getPane('pane_Urbangraphroadtrip6km_3').style.zIndex = 403;
+        map.getPane('pane_Urbangraphroadtrip6km_3').style['mix-blend-mode'] = 'normal';
+        var layer_Urbangraphroadtrip6km_3 = new L.geoJson(json_Urbangraphroadtrip6km_3, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Urbangraphroadtrip6km_3',
+            layerName: 'layer_Urbangraphroadtrip6km_3',
+            pane: 'pane_Urbangraphroadtrip6km_3',
+            onEachFeature: pop_Urbangraphroadtrip6km_3,
+            style: style_Urbangraphroadtrip6km_3_0,
+        });
+        bounds_group.addLayer(layer_Urbangraphroadtrip6km_3);
+        function pop_Roadspinetop400sectionsbybetweenness_4(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Length (m)</th>\
+                        <td>' + (feature.properties['length_m'] !== null ? autolinker.link(String(feature.properties['length_m']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Edge betweenness (sampled)</th>\
+                        <td>' + (feature.properties['edge_bc'] !== null ? autolinker.link(String(feature.properties['edge_bc']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Official class</th>\
+                        <td>' + (feature.properties['road_class'] !== null ? autolinker.link(String(feature.properties['road_class']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Road</th>\
+                        <td>' + (feature.properties['road_name'] !== null ? autolinker.link(String(feature.properties['road_name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_Roadspinetop400sectionsbybetweenness_4_0(feature) {
+            if (feature.properties['edge_bc'] >= 0.000000 && feature.properties['edge_bc'] <= 0.050000 ) {
+                return {
+                pane: 'pane_Roadspinetop400sectionsbybetweenness_4',
+                opacity: 1,
+                color: 'rgba(26,114,168,1.0)',
+                dashArray: '',
+                lineCap: 'round',
+                lineJoin: 'bevel',
+                weight: 2.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+            }
+            if (feature.properties['edge_bc'] >= 0.050000 && feature.properties['edge_bc'] <= 0.150000 ) {
+                return {
+                pane: 'pane_Roadspinetop400sectionsbybetweenness_4',
+                opacity: 1,
+                color: 'rgba(26,114,168,1.0)',
+                dashArray: '',
+                lineCap: 'round',
+                lineJoin: 'bevel',
+                weight: 4.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+            }
+            if (feature.properties['edge_bc'] >= 0.150000 && feature.properties['edge_bc'] <= 1.000000 ) {
+                return {
+                pane: 'pane_Roadspinetop400sectionsbybetweenness_4',
+                opacity: 1,
+                color: 'rgba(26,114,168,1.0)',
+                dashArray: '',
+                lineCap: 'round',
+                lineJoin: 'bevel',
+                weight: 6.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+            }
+        }
+        map.createPane('pane_Roadspinetop400sectionsbybetweenness_4');
+        map.getPane('pane_Roadspinetop400sectionsbybetweenness_4').style.zIndex = 404;
+        map.getPane('pane_Roadspinetop400sectionsbybetweenness_4').style['mix-blend-mode'] = 'normal';
+        var layer_Roadspinetop400sectionsbybetweenness_4 = new L.geoJson(json_Roadspinetop400sectionsbybetweenness_4, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Roadspinetop400sectionsbybetweenness_4',
+            layerName: 'layer_Roadspinetop400sectionsbybetweenness_4',
+            pane: 'pane_Roadspinetop400sectionsbybetweenness_4',
+            onEachFeature: pop_Roadspinetop400sectionsbybetweenness_4,
+            style: style_Roadspinetop400sectionsbybetweenness_4_0,
+        });
+        bounds_group.addLayer(layer_Roadspinetop400sectionsbybetweenness_4);
+        map.addLayer(layer_Roadspinetop400sectionsbybetweenness_4);
+        function pop_Criticalsectionslossseparatestowns_5(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Length (m)</th>\
+                        <td>' + (feature.properties['length_m'] !== null ? autolinker.link(String(feature.properties['length_m']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Source row</th>\
+                        <td>' + (feature.properties['source_row'] !== null ? autolinker.link(String(feature.properties['source_row']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Official class</th>\
+                        <td>' + (feature.properties['road_class'] !== null ? autolinker.link(String(feature.properties['road_class']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Urban zones cut off</th>\
+                        <td>' + (feature.properties['zones_cut'] !== null ? autolinker.link(String(feature.properties['zones_cut']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Urban pairs lost</th>\
+                        <td>' + (feature.properties['lost_pairs'] !== null ? autolinker.link(String(feature.properties['lost_pairs']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Zones cut off (IDs)</th>\
+                        <td>' + (feature.properties['cut_zones'] !== null ? autolinker.link(String(feature.properties['cut_zones']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_Criticalsectionslossseparatestowns_5_0() {
+            return {
+                pane: 'pane_Criticalsectionslossseparatestowns_5',
+                opacity: 1,
+                color: 'rgba(220,38,38,1.0)',
+                dashArray: '',
+                lineCap: 'round',
+                lineJoin: 'bevel',
+                weight: 5.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+        }
+        map.createPane('pane_Criticalsectionslossseparatestowns_5');
+        map.getPane('pane_Criticalsectionslossseparatestowns_5').style.zIndex = 405;
+        map.getPane('pane_Criticalsectionslossseparatestowns_5').style['mix-blend-mode'] = 'normal';
+        var layer_Criticalsectionslossseparatestowns_5 = new L.geoJson(json_Criticalsectionslossseparatestowns_5, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Criticalsectionslossseparatestowns_5',
+            layerName: 'layer_Criticalsectionslossseparatestowns_5',
+            pane: 'pane_Criticalsectionslossseparatestowns_5',
+            onEachFeature: pop_Criticalsectionslossseparatestowns_5,
+            style: style_Criticalsectionslossseparatestowns_5_0,
+        });
+        bounds_group.addLayer(layer_Criticalsectionslossseparatestowns_5);
+        map.addLayer(layer_Criticalsectionslossseparatestowns_5);
+        function pop_UNVERIFIEDshortcuthypothesesdashed_6(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Zone A</th>\
+                        <td>' + (feature.properties['zone_a'] !== null ? autolinker.link(String(feature.properties['zone_a']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Zone B</th>\
+                        <td>' + (feature.properties['zone_b'] !== null ? autolinker.link(String(feature.properties['zone_b']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Straight line (km)</th>\
+                        <td>' + (feature.properties['straight_km'] !== null ? autolinker.link(String(feature.properties['straight_km']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Mapped road trip (km, -1 = none)</th>\
+                        <td>' + (feature.properties['road_km'] !== null ? autolinker.link(String(feature.properties['road_km']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Detour ratio</th>\
+                        <td>' + (feature.properties['detour_ratio'] !== null ? autolinker.link(String(feature.properties['detour_ratio']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Status</th>\
+                        <td>' + (feature.properties['status'] !== null ? autolinker.link(String(feature.properties['status']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Type</th>\
+                        <td>' + (feature.properties['kind'] !== null ? autolinker.link(String(feature.properties['kind']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_UNVERIFIEDshortcuthypothesesdashed_6_0(feature) {
+            switch(String(feature.properties['kind'])) {
+                case 'long-detour corridor':
+                    return {
+                pane: 'pane_UNVERIFIEDshortcuthypothesesdashed_6',
+                opacity: 1,
+                color: 'rgba(124,58,237,1.0)',
+                dashArray: '12.0,6.0',
+                lineCap: 'butt',
+                lineJoin: 'bevel',
+                weight: 3.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+                case 'probable digitising gap':
+                    return {
+                pane: 'pane_UNVERIFIEDshortcuthypothesesdashed_6',
+                opacity: 1,
+                color: 'rgba(217,119,6,1.0)',
+                dashArray: '3.0,6.0',
+                lineCap: 'butt',
+                lineJoin: 'bevel',
+                weight: 3.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+                    break;
+            }
+        }
+        map.createPane('pane_UNVERIFIEDshortcuthypothesesdashed_6');
+        map.getPane('pane_UNVERIFIEDshortcuthypothesesdashed_6').style.zIndex = 406;
+        map.getPane('pane_UNVERIFIEDshortcuthypothesesdashed_6').style['mix-blend-mode'] = 'normal';
+        var layer_UNVERIFIEDshortcuthypothesesdashed_6 = new L.geoJson(json_UNVERIFIEDshortcuthypothesesdashed_6, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_UNVERIFIEDshortcuthypothesesdashed_6',
+            layerName: 'layer_UNVERIFIEDshortcuthypothesesdashed_6',
+            pane: 'pane_UNVERIFIEDshortcuthypothesesdashed_6',
+            onEachFeature: pop_UNVERIFIEDshortcuthypothesesdashed_6,
+            style: style_UNVERIFIEDshortcuthypothesesdashed_6_0,
+        });
+        bounds_group.addLayer(layer_UNVERIFIEDshortcuthypothesesdashed_6);
+        map.addLayer(layer_UNVERIFIEDshortcuthypothesesdashed_6);
+        function pop_Urbanzonesaccessgap_7(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Urban zone</th>\
+                        <td>' + (feature.properties['zone_id'] !== null ? autolinker.link(String(feature.properties['zone_id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Delegation</th>\
+                        <td>' + (feature.properties['delegation'] !== null ? autolinker.link(String(feature.properties['delegation']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Area (ha)</th>\
+                        <td>' + (feature.properties['area_ha'] !== null ? autolinker.link(String(feature.properties['area_ha']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Distance TO road (m)</th>\
+                        <td>' + (feature.properties['road_access_m'] !== null ? autolinker.link(String(feature.properties['road_access_m']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Distance to a classified road (m)</th>\
+                        <td>' + (feature.properties['classified_road_m'] !== null ? autolinker.link(String(feature.properties['classified_road_m']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Distance BY road to Béja (km)</th>\
+                        <td>' + (feature.properties['hub_road_km'] !== null ? autolinker.link(String(feature.properties['hub_road_km']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Neighbours ≤ 6 km</th>\
+                        <td>' + (feature.properties['urban_degree'] !== null ? autolinker.link(String(feature.properties['urban_degree']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Cross-delegation neighbours</th>\
+                        <td>' + (feature.properties['cross_deleg_nbrs'] !== null ? autolinker.link(String(feature.properties['cross_deleg_nbrs']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Critical sections it depends on</th>\
+                        <td>' + (feature.properties['bridges_behind'] !== null ? autolinker.link(String(feature.properties['bridges_behind']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Circuity (road / straight)</th>\
+                        <td>' + (feature.properties['circuity'] !== null ? autolinker.link(String(feature.properties['circuity']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Access gap</th>\
+                        <td>' + (feature.properties['access_gap'] !== null ? autolinker.link(String(feature.properties['access_gap']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_Urbanzonesaccessgap_7_0(feature) {
+            switch(String(feature.properties['access_gap'])) {
+                case 'ok':
+                    return {
+                pane: 'pane_Urbanzonesaccessgap_7',
+                opacity: 1,
+                color: 'rgba(15,23,42,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(15,23,42,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '> 100 m to road':
+                    return {
+                pane: 'pane_Urbanzonesaccessgap_7',
+                opacity: 1,
+                color: 'rgba(124,45,18,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(234,88,12,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'off main network':
+                    return {
+                pane: 'pane_Urbanzonesaccessgap_7',
+                opacity: 1,
+                color: 'rgba(113,63,18,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(250,204,21,1.0)',
+                interactive: true,
+            }
+                    break;
+            }
+        }
+        map.createPane('pane_Urbanzonesaccessgap_7');
+        map.getPane('pane_Urbanzonesaccessgap_7').style.zIndex = 407;
+        map.getPane('pane_Urbanzonesaccessgap_7').style['mix-blend-mode'] = 'normal';
+        var layer_Urbanzonesaccessgap_7 = new L.geoJson(json_Urbanzonesaccessgap_7, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Urbanzonesaccessgap_7',
+            layerName: 'layer_Urbanzonesaccessgap_7',
+            pane: 'pane_Urbanzonesaccessgap_7',
+            onEachFeature: pop_Urbanzonesaccessgap_7,
+            style: style_Urbanzonesaccessgap_7_0,
+        });
+        bounds_group.addLayer(layer_Urbanzonesaccessgap_7);
+        map.addLayer(layer_Urbanzonesaccessgap_7);
+        function pop_Keyjunctions_8(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Rank</th>\
+                        <td>' + (feature.properties['rank'] !== null ? autolinker.link(String(feature.properties['rank']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Degree</th>\
+                        <td>' + (feature.properties['degree'] !== null ? autolinker.link(String(feature.properties['degree']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Betweenness (sampled)</th>\
+                        <td>' + (feature.properties['betweenness'] !== null ? autolinker.link(String(feature.properties['betweenness']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Role</th>\
+                        <td>' + (feature.properties['role'] !== null ? autolinker.link(String(feature.properties['role']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Zones cut off</th>\
+                        <td>' + (feature.properties['zones_cut'] !== null ? autolinker.link(String(feature.properties['zones_cut']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_Keyjunctions_8_0(feature) {
+            switch(String(feature.properties['role'])) {
+                case 'top betweenness':
+                    return {
+                pane: 'pane_Keyjunctions_8',
+                radius: 6.4,
+                opacity: 1,
+                color: 'rgba(15,23,42,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,255,255,1.0)',
+                interactive: true,
+            }
+                    break;
+                case 'worst junction failure':
+                    return {
+                pane: 'pane_Keyjunctions_8',
+                radius: 7.2,
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(220,38,38,1.0)',
+                interactive: true,
+            }
+                    break;
+            }
+        }
+        map.createPane('pane_Keyjunctions_8');
+        map.getPane('pane_Keyjunctions_8').style.zIndex = 408;
+        map.getPane('pane_Keyjunctions_8').style['mix-blend-mode'] = 'normal';
+        var layer_Keyjunctions_8 = new L.geoJson(json_Keyjunctions_8, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Keyjunctions_8',
+            layerName: 'layer_Keyjunctions_8',
+            pane: 'pane_Keyjunctions_8',
+            onEachFeature: pop_Keyjunctions_8,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_Keyjunctions_8_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_Keyjunctions_8);
+        map.addLayer(layer_Keyjunctions_8);
+        var overlaysTree = [
+            {label: 'Key junctions<br /><table><tr><td style="text-align: center;"><img src="legend/Keyjunctions_8_top5betweennessjunction0.png" /></td><td>top-5 betweenness junction</td></tr><tr><td style="text-align: center;"><img src="legend/Keyjunctions_8_worstsinglejunctionfailure1.png" /></td><td>worst single junction failure</td></tr></table>', layer: layer_Keyjunctions_8},
+            {label: 'Urban zones · access gap<br /><table><tr><td style="text-align: center;"><img src="legend/Urbanzonesaccessgap_7_onnetwork100mtoroad0.png" /></td><td>on network, ≤ 100 m to road</td></tr><tr><td style="text-align: center;"><img src="legend/Urbanzonesaccessgap_7_100mtonearestroad1.png" /></td><td>> 100 m to nearest road</td></tr><tr><td style="text-align: center;"><img src="legend/Urbanzonesaccessgap_7_notonthemainroadnetwork2.png" /></td><td>not on the main road network</td></tr></table>', layer: layer_Urbanzonesaccessgap_7},
+            {label: 'UNVERIFIED shortcut hypotheses (dashed)<br /><table><tr><td style="text-align: center;"><img src="legend/UNVERIFIEDshortcuthypothesesdashed_6_longdetourcorridor0.png" /></td><td>long-detour corridor</td></tr><tr><td style="text-align: center;"><img src="legend/UNVERIFIEDshortcuthypothesesdashed_6_probabledigitisinggap1.png" /></td><td>probable digitising gap</td></tr></table>', layer: layer_UNVERIFIEDshortcuthypothesesdashed_6},
+            {label: '<img src="legend/Criticalsectionslossseparatestowns_5.png" /> Critical sections · loss separates towns', layer: layer_Criticalsectionslossseparatestowns_5},
+            {label: 'Road spine · top 400 sections by betweenness<br /><table><tr><td style="text-align: center;"><img src="legend/Roadspinetop400sectionsbybetweenness_4_betweenness0050.png" /></td><td>betweenness < 0.05</td></tr><tr><td style="text-align: center;"><img src="legend/Roadspinetop400sectionsbybetweenness_4_0050151.png" /></td><td>0.05–0.15</td></tr><tr><td style="text-align: center;"><img src="legend/Roadspinetop400sectionsbybetweenness_4_0152.png" /></td><td>> 0.15</td></tr></table>', layer: layer_Roadspinetop400sectionsbybetweenness_4},
+            {label: 'Urban graph · road trip ≤ 6 km<br /><table><tr><td style="text-align: center;"><img src="legend/Urbangraphroadtrip6km_3_withindelegation0.png" /></td><td>within delegation</td></tr><tr><td style="text-align: center;"><img src="legend/Urbangraphroadtrip6km_3_crossesadelegationborder1.png" /></td><td>crosses a delegation border</td></tr></table>', layer: layer_Urbangraphroadtrip6km_3},
+            {label: 'Roads · official class (recovered from RTE_BE32.DBF)<br /><table><tr><td style="text-align: center;"><img src="legend/RoadsofficialclassrecoveredfromRTE_BE32DBF_2_nationalroadRN0.png" /></td><td>national road (RN)</td></tr><tr><td style="text-align: center;"><img src="legend/RoadsofficialclassrecoveredfromRTE_BE32DBF_2_regionalroadRR1.png" /></td><td>regional road (RR)</td></tr><tr><td style="text-align: center;"><img src="legend/RoadsofficialclassrecoveredfromRTE_BE32DBF_2_localroadRL2.png" /></td><td>local road (RL)</td></tr><tr><td style="text-align: center;"><img src="legend/RoadsofficialclassrecoveredfromRTE_BE32DBF_2_unclassifiedtrack3.png" /></td><td>unclassified track</td></tr></table>', layer: layer_RoadsofficialclassrecoveredfromRTE_BE32DBF_2},
+            {label: 'Delegations · median km by road to Béja<br /><table><tr><td style="text-align: center;"><img src="legend/DelegationsmediankmbyroadtoBja_1_12km0.png" /></td><td>≤ 12 km</td></tr><tr><td style="text-align: center;"><img src="legend/DelegationsmediankmbyroadtoBja_1_1220km1.png" /></td><td>12–20 km</td></tr><tr><td style="text-align: center;"><img src="legend/DelegationsmediankmbyroadtoBja_1_2040km2.png" /></td><td>20–40 km</td></tr><tr><td style="text-align: center;"><img src="legend/DelegationsmediankmbyroadtoBja_1_4050km3.png" /></td><td>40–50 km</td></tr><tr><td style="text-align: center;"><img src="legend/DelegationsmediankmbyroadtoBja_1_50km4.png" /></td><td>> 50 km</td></tr></table>', layer: layer_DelegationsmediankmbyroadtoBja_1},
+            {label: "CARTO light", layer: layer_CARTOlight_0, radioGroup: 'bm' },]
+        var lay = L.control.layers.tree(null, overlaysTree,{
+            //namedToggle: true,
+            //selectorBack: false,
+            //closedSymbol: '&#8862; &#x1f5c0;',
+            //openedSymbol: '&#8863; &#x1f5c1;',
+            //collapseAll: 'Collapse all',
+            //expandAll: 'Expand all',
+            collapsed: false, 
+        });
+        lay.addTo(map);
+		document.addEventListener("DOMContentLoaded", function() {
+            // set new Layers List height which considers toggle icon
+            function newLayersListHeight() {
+                var layerScrollbarElement = document.querySelector('.leaflet-control-layers-scrollbar');
+                if (layerScrollbarElement) {
+                    var layersListElement = document.querySelector('.leaflet-control-layers-list');
+                    var originalHeight = layersListElement.style.height 
+                        || window.getComputedStyle(layersListElement).height;
+                    var newHeight = parseFloat(originalHeight) - 50;
+                    layersListElement.style.height = newHeight + 'px';
+                }
+            }
+            var isLayersListExpanded = true;
+            var controlLayersElement = document.querySelector('.leaflet-control-layers');
+            var toggleLayerControl = document.querySelector('.leaflet-control-layers-toggle');
+            // toggle Collapsed/Expanded and apply new Layers List height
+            toggleLayerControl.addEventListener('click', function() {
+                if (isLayersListExpanded) {
+                    controlLayersElement.classList.remove('leaflet-control-layers-expanded');
+                } else {
+                    controlLayersElement.classList.add('leaflet-control-layers-expanded');
+                }
+                isLayersListExpanded = !isLayersListExpanded;
+                newLayersListHeight()
+            });	
+			// apply new Layers List height if toggle layerstree
+			if (controlLayersElement) {
+				controlLayersElement.addEventListener('click', function(event) {
+					var toggleLayerHeaderPointer = event.target.closest('.leaflet-layerstree-header-pointer span');
+					if (toggleLayerHeaderPointer) {
+						newLayersListHeight();
+					}
+				});
+			}
+            // Collapsed/Expanded at Start to apply new height
+            setTimeout(function() {
+                toggleLayerControl.click();
+            }, 10);
+            setTimeout(function() {
+                toggleLayerControl.click();
+            }, 10);
+            // Collapsed touch/small screen
+            var isSmallScreen = window.innerWidth < 650;
+            if (isSmallScreen) {
+                setTimeout(function() {
+                    controlLayersElement.classList.remove('leaflet-control-layers-expanded');
+                    isLayersListExpanded = !isLayersListExpanded;
+                }, 500);
+            }  
+        });       
+        setBounds();
+        var i = 0;
+        layer_DelegationsmediankmbyroadtoBja_1.eachLayer(function(layer) {
+            var context = {
+                feature: layer.feature,
+                variables: {}
+            };
+            layer.bindTooltip((layer.feature.properties['delegation'] !== null?String('<div style="color: #334155; font-size: 12pt; font-family: \'Arial\', sans-serif;">' + layer.feature.properties['delegation']).replace(/\\n/g, '<br>') + '</div>':''), {permanent: true, offset: [-0, -16], className: 'css_DelegationsmediankmbyroadtoBja_1'});
+            labels.push(layer);
+            totalMarkers += 1;
+              layer.added = true;
+              addLabel(layer, i);
+              i++;
+        });
+        resetLabels([layer_DelegationsmediankmbyroadtoBja_1]);
+        map.on("zoomend", function(){
+            resetLabels([layer_DelegationsmediankmbyroadtoBja_1]);
+        });
+        map.on("layeradd", function(){
+            resetLabels([layer_DelegationsmediankmbyroadtoBja_1]);
+        });
+        map.on("layerremove", function(){
+            resetLabels([layer_DelegationsmediankmbyroadtoBja_1]);
+        });
+        </script>        
+        <script src="./custom_code/custom.js"></script>
+    </body>
+</html>
