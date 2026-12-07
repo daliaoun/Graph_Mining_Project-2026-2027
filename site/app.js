@@ -111,6 +111,7 @@
 
   function initMap(delegations, zonePolys) {
     map = L.map('map', { zoomControl: true, preferCanvas: true, minZoom: 8, maxZoom: 16, zoomSnap: 0.25 });
+    map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
     L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png', {
       attribution: 'Roads and boundaries: course dataset (Béja, EPSG:32632) · Basemap © OpenStreetMap, © CARTO',
       subdomains: 'abcd', maxZoom: 19, opacity: .55
@@ -367,7 +368,7 @@
       body.appendChild(s); return s.lastElementChild;
     };
     const key = pairs => `<dl class="f-key">${pairs.map(([v, l]) => `<div><dt>${l}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
-    const fig = (svg, cap, host) => { const f = document.createElement('figure'); f.className = 'chart'; f.style.margin = '8px 0 4px'; f.appendChild(svg); if (cap) { const c = document.createElement('figcaption'); c.textContent = cap; f.appendChild(c); } host.appendChild(f); };
+    const fig = (svg, cap, host, extra) => { const f = document.createElement('figure'); f.className = 'chart' + (extra ? ' ' + extra : ''); f.style.margin = '8px 0 4px'; f.appendChild(svg); if (cap) { const c = document.createElement('figcaption'); c.textContent = cap; f.appendChild(c); } host.appendChild(f); };
     const n = F.counts, B = F.bridges, M = F.motifs, Gc = F.gcn, R = F.robustness;
 
     sec('S1', 'One tangled layer becomes a routable network',
@@ -423,7 +424,7 @@
         key([[fmt(A.auc, 2), 'AUC: betweenness finds national and regional roads'], [`${A.crit_cls['unclassified track'] || 0}/${B.town_separating}`, 'single points of failure that are tracks'], [`${A.far_1km}/${n.zones}`, 'towns over 1 km from a classified road']]) +
         `<p>The road file ships as <code>rte_be32.shp</code> with <code>RTE_BE32.DBF</code>. Windows ignores the difference in letter case; Linux and Colab do not, so the road names and classes silently vanish. Read directly, the table joins perfectly (row id and length match on every one of the ${fmt(n.source_lines)} lines) and reveals ${fmt(A.km.national)} km of national roads, ${fmt(A.km.regional)} km regional, ${fmt(A.km.local)} km local and ${fmt(A.km['unclassified track'])} km of unclassified tracks.</p>` +
         `<p>Betweenness, computed without ever seeing these classes, separates national and regional roads from the rest well. But every town-separating section is an unclassified track: the towns most at risk depend on roads that no maintenance list names. The median town is ${fmt(n.median_access_m)} m from some mapped line, yet in ${title(farD.delegation)} the median town is ${fmt(farD.classified_road_m / 1000, 1)} km from a classified road.</p>`, true);
-      fig(dotStrip([...A.deleg].sort((a, b) => b.classified_road_m - a.classified_road_m), 'classified_road_m', { unit: 'm', label: 'Median distance to a classified road (m)' }), null, s10);
+      fig(dotStrip([...A.deleg].sort((a, b) => b.classified_road_m - a.classified_road_m), 'classified_road_m', { unit: 'm', label: 'Median distance to a classified road (m)' }), null, s10, 'strip');
     }
 
     sec('', 'Files and method',
