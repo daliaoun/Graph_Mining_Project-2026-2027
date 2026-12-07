@@ -1,0 +1,25 @@
+{
+"type": "FeatureCollection",
+"name": "shortcuts_unverified",
+"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+"xy_coordinate_resolution": 1e-05,
+"features": [
+{ "type": "Feature", "properties": { "zone_a": 66, "zone_b": 68, "straight_km": 8.15, "road_km": 60.91, "detour_ratio": 7.48, "kind": "long-detour corridor" }, "geometry": { "type": "LineString", "coordinates": [ [ 9.32089, 36.68526 ], [ 9.4109, 36.6735 ] ] } },
+{ "type": "Feature", "properties": { "zone_a": 19, "zone_b": 69, "straight_km": 7.07, "road_km": 28.79, "detour_ratio": 4.07, "kind": "long-detour corridor" }, "geometry": { "type": "LineString", "coordinates": [ [ 9.74176, 36.70695 ], [ 9.66555, 36.72429 ] ] } },
+{ "type": "Feature", "properties": { "zone_a": 18, "zone_b": 69, "straight_km": 9.81, "road_km": 27.55, "detour_ratio": 2.81, "kind": "long-detour corridor" }, "geometry": { "type": "LineString", "coordinates": [ [ 9.76061, 36.67998 ], [ 9.66555, 36.72429 ] ] } },
+{ "type": "Feature", "properties": { "zone_a": 55, "zone_b": 69, "straight_km": 5.51, "road_km": 19.56, "detour_ratio": 3.55, "kind": "long-detour corridor" }, "geometry": { "type": "LineString", "coordinates": [ [ 9.66428, 36.6746 ], [ 9.66555, 36.72429 ] ] } },
+{ "type": "Feature", "properties": { "zone_a": 11, "zone_b": 13, "straight_km": 9.62, "road_km": 22.39, "detour_ratio": 2.33, "kind": "long-detour corridor" }, "geometry": { "type": "LineString", "coordinates": [ [ 9.08595, 36.88277 ], [ 9.09981, 36.79679 ] ] } },
+{ "type": "Feature", "properties": { "zone_a": 8, "zone_b": 11, "straight_km": 8.01, "road_km": 20.48, "detour_ratio": 2.56, "kind": "long-detour corridor" }, "geometry": { "type": "LineString", "coordinates": [ [ 9.10855, 36.81293 ], [ 9.08595, 36.88277 ] ] } },
+{ "type": "Feature", "properties": { "zone_a": 13, "zone_b": 74, "straight_km": 9.85, "road_km": 22.22, "detour_ratio": 2.26, "kind": "long-detour corridor" }, "geometry": { "type": "LineString", "coordinates": [ [ 9.09981, 36.79679 ], [ 9.08771, 36.88501 ] ] } },
+{ "type": "Feature", "properties": { "zone_a": 13, "zone_b": 75, "straight_km": 9.8, "road_km": 22.05, "detour_ratio": 2.25, "kind": "long-detour corridor" }, "geometry": { "type": "LineString", "coordinates": [ [ 9.09981, 36.79679 ], [ 9.08493, 36.88431 ] ] } },
+{ "type": "Feature", "properties": { "zone_a": 76, "zone_b": 87, "straight_km": 7.38, "road_km": 19.5, "detour_ratio": 2.64, "kind": "long-detour corridor" }, "geometry": { "type": "LineString", "coordinates": [ [ 9.17931, 36.98752 ], [ 9.10014, 37.00748 ] ] } },
+{ "type": "Feature", "properties": { "zone_a": 8, "zone_b": 74, "straight_km": 8.21, "road_km": 20.32, "detour_ratio": 2.48, "kind": "long-detour corridor" }, "geometry": { "type": "LineString", "coordinates": [ [ 9.10855, 36.81293 ], [ 9.08771, 36.88501 ] ] } },
+{ "type": "Feature", "properties": { "zone_a": 9, "zone_b": 11, "straight_km": 8.99, "road_km": 21.07, "detour_ratio": 2.34, "kind": "long-detour corridor" }, "geometry": { "type": "LineString", "coordinates": [ [ 9.02642, 36.81732 ], [ 9.08595, 36.88277 ] ] } },
+{ "type": "Feature", "properties": { "zone_a": 8, "zone_b": 75, "straight_km": 8.19, "road_km": 20.15, "detour_ratio": 2.46, "kind": "long-detour corridor" }, "geometry": { "type": "LineString", "coordinates": [ [ 9.10855, 36.81293 ], [ 9.08493, 36.88431 ] ] } },
+{ "type": "Feature", "properties": { "zone_a": 9, "zone_b": 75, "straight_km": 9.08, "road_km": 20.73, "detour_ratio": 2.28, "kind": "long-detour corridor" }, "geometry": { "type": "LineString", "coordinates": [ [ 9.02642, 36.81732 ], [ 9.08493, 36.88431 ] ] } },
+{ "type": "Feature", "properties": { "zone_a": 9, "zone_b": 74, "straight_km": 9.29, "road_km": 20.9, "detour_ratio": 2.25, "kind": "long-detour corridor" }, "geometry": { "type": "LineString", "coordinates": [ [ 9.02642, 36.81732 ], [ 9.08771, 36.88501 ] ] } },
+{ "type": "Feature", "properties": { "zone_a": 76, "zone_b": 86, "straight_km": 9.61, "road_km": 20.59, "detour_ratio": 2.14, "kind": "long-detour corridor" }, "geometry": { "type": "LineString", "coordinates": [ [ 9.17931, 36.98752 ], [ 9.07138, 36.9884 ] ] } },
+{ "type": "Feature", "properties": { "zone_a": 10, "zone_b": 11, "straight_km": 0.1, "road_km": -1.0, "detour_ratio": -1.0, "kind": "probable digitising gap" }, "geometry": { "type": "LineString", "coordinates": [ [ 9.08643, 36.88357 ], [ 9.08595, 36.88277 ] ] } },
+{ "type": "Feature", "properties": { "zone_a": 10, "zone_b": 75, "straight_km": 0.16, "road_km": -1.0, "detour_ratio": -1.0, "kind": "probable digitising gap" }, "geometry": { "type": "LineString", "coordinates": [ [ 9.08643, 36.88357 ], [ 9.08493, 36.88431 ] ] } }
+]
+}
