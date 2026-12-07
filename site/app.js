@@ -197,6 +197,10 @@
     cur = evaluate();
     for (const e of touched) roadLayers[e] && roadLayers[e].setStyle(roadStyle(e));
     closedNodeMarkers.clearLayers();
+    if (state.closedE.size <= 25) for (const e of state.closedE) {     // a short closed section is easy to miss: ring its midpoint
+      const c = roads.coords[e], k = Math.floor(c.length / 4) * 2;
+      L.circleMarker([c[k + 1], c[k]], { radius: 8, color: C.cut, weight: 2.5, fill: false, interactive: false }).addTo(closedNodeMarkers);
+    }
     for (const n of state.closedN) {
       L.circleMarker([G.nodes[n][1], G.nodes[n][0]], { radius: 9, color: C.cut, weight: 3, fillColor: C.paper, fillOpacity: 1, interactive: false }).addTo(closedNodeMarkers);
       for (let k = G.off[n]; k < G.off[n + 1]; k++) roadLayers[G.adjE[k]].setStyle({ color: C.cut, weight: 5, dashArray: null, opacity: 1 });
@@ -206,6 +210,10 @@
 
   function selectTown(i, fly) {
     state.selected = i; render();
+    const sec = $('#town'), panel = $('#panel');
+    const r = sec.getBoundingClientRect(), pr = panel.getBoundingClientRect();
+    if (r.top < pr.top || r.top > pr.bottom - 80)
+      panel.scrollTo({ top: panel.scrollTop + r.top - pr.top - 12, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     if (fly) map.flyTo(townLayers[i].getLatLng(), Math.max(map.getZoom(), 11.5), { duration: .7 });
   }
 
